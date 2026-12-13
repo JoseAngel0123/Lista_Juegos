@@ -574,7 +574,8 @@ async function storeFirebase(){
 let store;
 
 // ─── Pintar ────────────────────────────────────────────────────────────
-const porOrden = (a,b)=>(a.orden||0)-(b.orden||0);
+// los pasados se van al final de su bloque; dentro de cada grupo manda el orden manual
+const porOrden = (a,b)=>(a.estado==="completado")-(b.estado==="completado") || (a.orden||0)-(b.orden||0);
 const ordenados = sec => juegos.filter(g=>g.seccion===sec).sort(porOrden);
 const delBloque = b => juegos.filter(g=>bloqueDe(g)===b).sort(porOrden);
 const quieto = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
