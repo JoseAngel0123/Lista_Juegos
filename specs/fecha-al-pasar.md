@@ -1,5 +1,5 @@
 # Spec: Fecha al pasar un juego
-Estado: en curso (aprobada 2026-12-12)
+Estado: terminada (2026-12-12)
 Proyecto: Lista_Juegos (`index.html`, `firestore.rules`)
 
 ## 1. Qué podrá hacer el usuario
@@ -55,7 +55,7 @@ Las pruebas van en este orden, porque la 2 necesita lo que deja la 1.
     - **PASA.**
   - SDK 11.0.2: su lista de exportaciones incluye `deleteField`, `serverTimestamp`, `updateDoc` y `onSnapshot`, y el código acepta la opción `"estimate"`.
   - Firebase desde Edge headless: no carga la lista ni con `file://` ni con `127.0.0.1`. La versión anterior (HEAD) se comporta igual, así que es una limitación del entorno de prueba y no del cambio.
-  - Pendientes (Jose, tras publicar las reglas): pruebas 1, 2, 4 y 5 en la página real.
+  - Página real (2026-12-12, Jose): con las reglas publicadas y tras el push, al marcar un juego aparece la fecha en la tarjeta. **PASA.** No se registró aparte la revisión del campo en la consola, el desmarcar ni el modo Offline.
 
 ## 6. Decisiones abiertas para Jose
 Ninguna (las 3 se resolvieron el 2026-12-12, ver sección 7).
