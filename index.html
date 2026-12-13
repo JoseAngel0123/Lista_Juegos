@@ -37,6 +37,14 @@ header{position:sticky;top:0;z-index:30;background:rgb(12 10 17/.72);backdrop-fi
 header .wrap{display:flex;align-items:center;gap:10px;min-height:64px;flex-wrap:wrap}
 .brand{font-weight:800;font-size:19px;display:flex;align-items:center;gap:10px;margin-right:auto;letter-spacing:-.01em}
 .brand svg{width:30px;height:30px}
+.perfiles{display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.perfiles button{min-height:38px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:14px}
+.perfiles button:hover{color:var(--ink)}
+.perfiles button[aria-pressed=true]{background:var(--hot);color:#1a0806}
+.sound{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);display:grid;place-items:center}
+.sound:hover{border-color:var(--mute)}
+.sound svg{width:20px;height:20px}
+.sound[aria-pressed=false]{color:var(--mute)}
 .mode{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:4px 12px;display:flex;align-items:center;gap:7px}
 .mode::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mute)}
 .mode.on::before{background:var(--done);box-shadow:0 0 8px var(--done)}
@@ -113,7 +121,7 @@ section.sec{margin:0 0 64px}
 .cover{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--bg2)}
 .gen{position:absolute;inset:0;background:radial-gradient(circle at 80% 12%,hsl(var(--h) 90% 70%/.55),transparent 55%),repeating-linear-gradient(-45deg,rgb(255 255 255/.05) 0 2px,transparent 2px 11px),linear-gradient(160deg,hsl(var(--h) 60% 42%),hsl(calc(var(--h) + 40) 55% 16%))}
 .gen b{position:absolute;left:12px;bottom:6px;font:800 76px/1 var(--display);letter-spacing:-.04em;color:rgb(255 255 255/.9);text-shadow:0 4px 18px rgb(0 0 0/.35)}
-.gen span{position:absolute;left:14px;right:14px;top:14px;font:700 15px/1.2 var(--display);color:#fff;text-shadow:0 1px 6px rgb(0 0 0/.5)}
+.gen span{position:absolute;left:14px;right:14px;top:40px;font:700 15px/1.2 var(--display);color:#fff;text-shadow:0 1px 6px rgb(0 0 0/.5)}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s var(--out),opacity .4s}
 .cover .fondo{filter:blur(18px) brightness(.7) saturate(1.3);transform:scale(1.3)}
 .cover .ancha{object-fit:contain}
@@ -221,7 +229,9 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="9" width="28" height="15" rx="7.5" fill="#ff5b4a"/><rect x="7" y="15" width="7" height="2.4" rx="1" fill="#0c0a11"/><rect x="9.3" y="12.7" width="2.4" height="7" rx="1" fill="#0c0a11"/><circle cx="21" cy="14.5" r="1.7" fill="#0c0a11"/><circle cx="24.5" cy="18" r="1.7" fill="#0c0a11"/></svg>
       Lista de juegos
     </div>
+    <div class="perfiles" id="perfiles" role="group" aria-label="Lista de"></div>
     <span class="mode" id="mode">Cargando…</span>
+    <button class="sound" id="sonido" aria-pressed="true" aria-label="Silenciar sonidos" title="Sonidos"></button>
     <button class="btn" id="auth" hidden>Entrar con Google</button>
     <button class="btn hot" id="addBtn"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Agregar juego</button>
   </div>
@@ -231,7 +241,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   <div class="backdrop" aria-hidden="true"><img id="heroImg" alt="" referrerpolicy="no-referrer"></div>
   <div class="wrap">
     <div>
-      <h1>Lista de juegos para <em>Josexo</em></h1>
+      <h1>Lista de juegos para <em id="quien">Josexo</em></h1>
       <p class="prog" id="progreso">Cargando la lista…</p>
       <div class="meter" role="progressbar" aria-label="Juegos pasados" aria-valuemin="0" aria-valuemax="100" id="meter"><i></i></div>
       <div class="nums" id="nums"></div>
@@ -259,7 +269,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
 
 <main class="wrap" id="main"></main>
 
-<footer><div class="wrap" id="foot">Lista de juegos para Josexo · Portadas de Steam</div></footer>
+<footer><div class="wrap" id="foot">Lista de juegos · Portadas de Steam</div></footer>
 
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -267,6 +277,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
     <label>Nombre del juego<input id="fTitulo" required maxlength="80" autocomplete="off"></label>
     <label>Sección<select id="fSeccion"></select></label>
     <label>Nota (opcional)<textarea id="fNota" maxlength="200" placeholder="Ej. el DLC quién sabe"></textarea></label>
+    <label>Link de Steam o de la imagen (opcional)<input id="fPortada" type="url" maxlength="300" pattern="https://.*" title="Pega un link que empiece con https://" autocomplete="off" placeholder="https://store.steampowered.com/app/…"></label>
     <div class="acts">
       <button type="button" class="btn" id="cancel">Cancelar</button>
       <button type="submit" class="btn hot" id="save">Guardar</button>
@@ -380,8 +391,14 @@ const STEAM = "https://cdn.cloudflare.steamstatic.com/steam/apps/";
 const STEAM_H = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
 const norm = s => String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const CLAVES = Object.keys(PORTADAS).sort((a,b)=>b.length-a.length);
-function arte(titulo){
-  const n = norm(titulo);
+function arte(g){
+  // 1) link propio del juego (campo "portada"): página de Steam o imagen https
+  const p = String(g.portada||"").trim();
+  const app = p.match(/^https:\/\/store\.steampowered\.com\/app\/(\d+)/i);
+  if(app) return {vertical:STEAM+app[1]+"/library_600x900.jpg", alt:STEAM+app[1]+"/header.jpg", fondo:STEAM+app[1]+"/library_hero.jpg"};
+  if(/^https:\/\//i.test(p)) return {ancha:p, fondo:p};
+  // 2) mapa PORTADAS por título
+  const n = norm(g.titulo);
   const k = CLAVES.find(k => n===k || n.startsWith(k+" "));
   if(!k) return null;
   const v = PORTADAS[k];
@@ -399,9 +416,76 @@ const PEN = '<svg viewBox="0 0 20 20"><path d="M13.5 3.5l3 3L7 16H4v-3z" fill="n
 const BIN = '<svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const FLECHA = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-let juegos = [];          // [{id, titulo, seccion, nota, estado, orden, pasado?}]
+let todos = [];           // todo lo que llega del almacén: [{id, titulo, seccion, nota, estado, orden, pasado?, lista?, portada?}]
+let juegos = [];          // solo los de la lista elegida
+// Perfiles: el campo "lista" de cada juego; si falta, es de Jose (los juegos viejos no se migran).
+const PERFILES = [{id:"jose",nombre:"Josexo"},{id:"amigo",nombre:"FimosisDeOrtiz"}];
+const deLista = g => g.lista==="amigo" ? "amigo" : "jose";
+const leerPerfil = () => { const h = location.hash.slice(1); if(PERFILES.some(p=>p.id===h)) return h; try { return PERFILES.some(p=>p.id===localStorage.getItem("perfil")) ? localStorage.getItem("perfil") : "jose"; } catch { return "jose"; } };
+let perfil = leerPerfil();
+function aplicarPerfil(){
+  juegos = todos.filter(g=>deLista(g)===perfil);
+  const nombre = PERFILES.find(p=>p.id===perfil).nombre;
+  $("#quien").textContent = nombre;
+  document.title = "Lista de juegos para "+nombre;
+  $("#perfiles").innerHTML = PERFILES.map(p=>`<button data-perfil="${p.id}" aria-pressed="${p.id===perfil}">${esc(p.nombre)}</button>`).join("");
+}
+function cambiarPerfil(id){
+  if(id===perfil) return;
+  perfil = id;
+  try { localStorage.setItem("perfil",id); } catch {}
+  history.replaceState(null,"",id==="jose" ? location.pathname+location.search : "#"+id);
+  filtroSec = "todos"; filtroEstado = "todos"; texto = ""; $("#q").value = ""; $("#estado").value = "todos";
+  aplicarPerfil(); render();
+}
+addEventListener("hashchange", ()=>{ const id = leerPerfil(); if(id!==perfil){ perfil = id; aplicarPerfil(); render(); } });
 let filtroSec = "todos", filtroEstado = "todos", texto = "";
 let editId = null, borrarId = null, cargado = false, sinConexion = false;
+
+// ─── Sonidos: sintetizados con Web Audio (sin archivos); se silencian con el botón ──
+const VOZ_ON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor"/><path d="M13 7.2a4 4 0 0 1 0 5.6M15.3 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const VOZ_OFF = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor"/><path d="M13.5 8l4 4m0-4l-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const sonido = (()=>{
+  let ctx = null, on = true;
+  try { on = localStorage.getItem("sonido")!=="off"; } catch {}
+  const audio = () => {
+    ctx ??= new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==="suspended") ctx.resume();
+    return ctx;
+  };
+  // una nota corta con ataque rápido y caída exponencial
+  function nota(f,dur,{tipo="triangle",vol=.08,en=0,a=null}={}){
+    const c = audio(), t = c.currentTime+en, o = c.createOscillator(), g = c.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f,t);
+    if(a) o.frequency.exponentialRampToValueAtTime(a,t+dur);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.03);
+  }
+  const S = {
+    clic:     () => nota(620,.05,{vol:.05}),
+    perfil:   () => { nota(392,.09,{vol:.06}); nota(587,.12,{vol:.06,en:.06}); },
+    agregar:  () => { nota(660,.1); nota(990,.16,{en:.08}); },
+    pasado:   () => [523.25,659.25,783.99,1046.5].forEach((f,i)=>nota(f,.28,{vol:.07,en:i*.07})),
+    desmarcar:() => nota(520,.16,{vol:.06,a:300}),
+    quitar:   () => nota(330,.22,{tipo:"sine",vol:.09,a:120}),
+    girar:    () => nota(160,.45,{tipo:"sawtooth",vol:.025,a:700}),
+    tick:     i => nota(1250+(i%3)*90,.035,{tipo:"square",vol:.025}),
+    premio:   () => { [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>nota(f,.22,{vol:.07,en:i*.06})); [523.25,659.25,783.99].forEach(f=>nota(f,.9,{tipo:"sine",vol:.05,en:.32})); },
+  };
+  return {
+    play(n,...x){ if(!on) return; try { S[n](...x); } catch {} },
+    get on(){ return on; },
+    alternar(){ on = !on; try { localStorage.setItem("sonido",on?"on":"off"); } catch {} if(on) S.clic(); },
+  };
+})();
+function pintarSonido(){
+  const b = document.getElementById("sonido");
+  b.innerHTML = sonido.on ? VOZ_ON : VOZ_OFF;
+  b.setAttribute("aria-pressed",sonido.on);
+  b.setAttribute("aria-label",sonido.on?"Silenciar sonidos":"Activar sonidos");
+}
+pintarSonido();
+document.getElementById("sonido").onclick = () => { sonido.alternar(); pintarSonido(); };
 
 // ─── Almacenes: local (navegador) o Firebase (compartido) ─────────────
 function storeLocal(){
@@ -485,21 +569,24 @@ function visibles(){
 const iniciales = t => t.replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
 // Portada: capa generada siempre debajo; la imagen de Steam encima (si falla, se oculta y queda la generada).
 function portada(g,cargaYa){
-  const a = arte(g.titulo), carga = cargaYa ? "eager" : "lazy";
-  const img = (src,cls) => `<img class="${cls}" src="${esc(src)}" alt="" loading="${carga}" decoding="async" referrerpolicy="no-referrer">`;
+  const a = arte(g), carga = cargaYa ? "eager" : "lazy";
+  const img = (src,cls,alt) => `<img class="${cls}" src="${esc(src)}"${alt?` data-alt="${esc(alt)}"`:""} alt="" loading="${carga}" decoding="async" referrerpolicy="no-referrer">`;
   let capas = "";
-  if(a?.vertical) capas = img(a.vertical,"vert");
+  if(a?.vertical) capas = img(a.vertical,"vert",a.alt);
   else if(a?.ancha) capas = img(a.ancha,"fondo") + img(a.ancha,"ancha");
   return `<div class="cover" style="--h:${hue(g.titulo)}" aria-hidden="true"><div class="gen"><span>${esc(g.titulo)}</span><b>${esc(iniciales(g.titulo))}</b></div>${capas}</div>`;
 }
 document.addEventListener("error", e=>{
   const im = e.target;
-  if(im.tagName==="IMG" && im.closest(".cover")) im.closest(".cover").classList.add("sin-img");
+  if(im.tagName!=="IMG" || !im.closest(".cover")) return;
+  // sin portada vertical: probar la cabecera de Steam antes de rendirse
+  if(im.dataset.alt){ const alt = im.dataset.alt; delete im.dataset.alt; im.className = "ancha"; im.src = alt; return; }
+  im.closest(".cover").classList.add("sin-img");
 }, true);
 
 let fondoActual = "";
 function ponerFondo(g){
-  const src = g ? arte(g.titulo)?.fondo || "" : "";
+  const src = g ? arte(g)?.fondo || "" : "";
   if(src===fondoActual) return;
   fondoActual = src;
   const im = $("#heroImg");
@@ -555,7 +642,8 @@ function render(){
     </section>`;
   }).join("");
   if(!html) html = `<div class="empty">Ningún juego coincide con la búsqueda.</div>`;
-  if(cargado && !total) html = `<div class="empty">La lista está vacía.${store.puedeEscribir()?`<div class="seed"><button class="btn hot" id="seedBtn">Cargar la lista inicial (${SEED.length} juegos)</button></div>`:" Entra con Google para cargar la lista inicial."}</div>`;
+  if(cargado && !total && perfil!=="jose") html = `<div class="empty">La lista de ${esc(PERFILES.find(p=>p.id===perfil).nombre)} está vacía. Agrega su primer juego con “Agregar juego”.</div>`;
+  else if(cargado && !total) html = `<div class="empty">La lista está vacía.${store.puedeEscribir()?`<div class="seed"><button class="btn hot" id="seedBtn">Cargar la lista inicial (${SEED.length} juegos)</button></div>`:" Entra con Google para cargar la lista inicial."}</div>`;
   if(!cargado) html = sinConexion
     ? `<div class="empty">No se pudo conectar con la lista compartida (revisa tu internet o desactiva el bloqueador de anuncios para esta página).<div class="seed"><button class="btn hot" id="retryBtn">Reintentar</button></div></div>`
     : `<div class="empty">Cargando la lista…</div>`;
@@ -612,8 +700,19 @@ function girar(){
   const dur = quieto() ? 0 : 5600;
   track.classList.toggle("vuela", !quieto());
   setTimeout(()=>track.classList.remove("vuela"), dur*.45);
+  sonido.play("girar");
   giro = track.animate([{transform:"translateX(0)"},{transform:`translateX(${x}px)`}],{duration:dur,easing:"cubic-bezier(.12,.7,.06,1)",fill:"forwards"});
+  // un tic cada vez que una portada cruza la marca
+  const anim = giro; let ultimo = -1;
+  (function tics(){
+    if(giro!==anim || anim.playState!=="running") return;
+    const m = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+    const i = Math.floor((centro - m.m41)/paso);
+    if(i!==ultimo){ if(ultimo>=0) sonido.play("tick",i); ultimo = i; }
+    requestAnimationFrame(tics);
+  })();
   giro.onfinish = () => {
+    sonido.play("premio");
     reel.classList.add("fin");
     track.children[META].classList.add("win");
     const ya = ganador.estado==="completado";
@@ -652,6 +751,7 @@ function abrir(g){
   $("#dlgTitle").textContent = g ? "Editar juego" : "Agregar juego";
   $("#fTitulo").value = g?.titulo || "";
   $("#fNota").value = g?.nota || "";
+  $("#fPortada").value = g?.portada || "";
   $("#fSeccion").value = g?.seccion || (filtroSec!=="todos"?filtroSec:"probar");
   $("#dlg").showModal();
   $("#fTitulo").focus();
@@ -661,13 +761,16 @@ $("#cancel").onclick = () => $("#dlg").close();
 $("#form").addEventListener("submit", e=>{
   e.preventDefault();
   const titulo = $("#fTitulo").value.trim(); if(!titulo) return;
-  const datos = {titulo, nota:$("#fNota").value.trim(), seccion:$("#fSeccion").value};
+  const portada = $("#fPortada").value.trim();
+  if(portada && !/^https:\/\//i.test(portada)){ toast("El link de la portada debe empezar con https://"); $("#fPortada").focus(); return; }
+  const datos = {titulo, nota:$("#fNota").value.trim(), seccion:$("#fSeccion").value, portada};
   $("#dlg").close();
   if(editId){
     store.upd(editId,datos).then(()=>toast("Cambios guardados.")).catch(fallo);
   } else {
-    const orden = Math.max(0,...juegos.map(g=>g.orden||0))+1;
-    store.add({...datos,estado:"pendiente",orden}).then(()=>toast(`“${titulo}” agregado.`)).catch(fallo);
+    const orden = Math.max(0,...todos.map(g=>g.orden||0))+1;
+    if(!portada) delete datos.portada;
+    store.add({...datos,estado:"pendiente",orden,lista:perfil}).then(()=>{ sonido.play("agregar"); toast(`“${titulo}” agregado.`); }).catch(fallo);
   }
 });
 
@@ -676,7 +779,7 @@ $("#noDel").onclick = () => $("#confirm").close();
 $("#confirmForm").addEventListener("submit", e=>{
   e.preventDefault(); $("#confirm").close();
   const g = juegos.find(x=>x.id===borrarId); if(!g) return;
-  store.del(g.id).then(()=>toast(`“${g.titulo}” quitado.`,"Deshacer",()=>store.restore(g).catch(fallo))).catch(fallo);
+  store.del(g.id).then(()=>sonido.play("quitar")).then(()=>toast(`“${g.titulo}” quitado.`,"Deshacer",()=>store.restore(g).catch(fallo))).catch(fallo);
 });
 
 // ─── Clics ──────────────────────────────────────────────────────────────
@@ -688,14 +791,16 @@ function irA(id){
 document.addEventListener("click", e=>{
   const t = e.target.closest("button"); if(!t) return;
   const d = t.dataset;
-  if(d.sec){ filtroSec = d.sec; render(); return; }
+  if(d.perfil){ if(d.perfil!==perfil) sonido.play("perfil"); cambiarPerfil(d.perfil); return; }
+  if(d.sec){ sonido.play("clic"); filtroSec = d.sec; render(); return; }
   if(d.ruleta){ girar(); return; }
   if(d.go){ irA(d.go); return; }
   if(d.tog){
     if(!exigeEscritura()) return;
     const g = juegos.find(x=>x.id===d.tog); if(!g) return;
     const nuevo = g.estado==="completado" ? "pendiente" : "completado";
-    if(nuevo==="completado"){ const r = t.getBoundingClientRect(); confeti(r.left+r.width/2, r.top+r.height/2); }
+    if(nuevo==="completado"){ sonido.play("pasado"); const r = t.getBoundingClientRect(); confeti(r.left+r.width/2, r.top+r.height/2); }
+    else sonido.play("desmarcar");
     store.marcar(g.id,nuevo==="completado").then(()=>{ if(nuevo==="completado") toast(`¡“${g.titulo}” pasado!`,"Deshacer",()=>store.marcar(g.id,false).catch(fallo)); }).catch(fallo);
     return;
   }
@@ -713,6 +818,7 @@ $("#q").addEventListener("input", e=>{ texto = e.target.value; render(); });
 $("#estado").addEventListener("change", e=>{ filtroEstado = e.target.value; render(); });
 
 // ─── Arranque ──────────────────────────────────────────────────────────
+aplicarPerfil();
 render();
 try {
   store = firebaseConfig ? await storeFirebase() : storeLocal();
@@ -726,7 +832,7 @@ try {
 if(store){
   $("#mode").textContent = store.modo;
   $("#mode").classList.add("on");
-  store.sub(lista=>{ juegos = lista; cargado = true; render(); });
+  store.sub(lista=>{ todos = lista; aplicarPerfil(); cargado = true; render(); });
 }
 }
 </script>
