@@ -49,6 +49,7 @@ header .wrap{display:flex;align-items:center;gap:12px;min-height:62px;flex-wrap:
 .next span{color:var(--mute);flex:none}
 .next i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--hot);color:#1a0b08;font-style:normal;font-weight:700}
 .next:hover{border-color:var(--hot)}
+.next[hidden]{display:none}
 .racks{position:relative;display:grid;gap:26px;padding-top:20px}
 .racks::before{content:"";position:absolute;inset:0 -20px;background:radial-gradient(60% 45% at 50% 0%,rgb(255 196 120/.16),transparent 70%);pointer-events:none}
 .rack{position:relative}
@@ -274,7 +275,7 @@ const BIN = '<svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10
 
 let juegos = [];          // [{id, titulo, seccion, nota, estado, orden}]
 let filtroSec = "todos", filtroEstado = "todos", texto = "";
-let editId = null, borrarId = null, cargado = false;
+let editId = null, borrarId = null, cargado = false, sinConexion = false;
 
 // ─── Almacenes: local (navegador) o Firebase (compartido) ─────────────
 function storeLocal(){
@@ -386,7 +387,9 @@ function render(){
   }).join("");
   if(!html) html = `<div class="empty">Ningún juego coincide con la búsqueda.</div>`;
   if(cargado && !total) html = `<div class="empty">La lista está vacía.${store.puedeEscribir()?`<div class="seed"><button class="btn hot" id="seedBtn">Cargar la lista inicial (${SEED.length} juegos)</button></div>`:" Entra con Google para cargar la lista inicial."}</div>`;
-  if(!cargado) html = `<div class="empty">Cargando la lista…</div>`;
+  if(!cargado) html = sinConexion
+    ? `<div class="empty">No se pudo conectar con la lista compartida (revisa tu internet o desactiva el bloqueador de anuncios para esta página).<div class="seed"><button class="btn hot" id="retryBtn">Reintentar</button></div></div>`
+    : `<div class="empty">Cargando la lista…</div>`;
   $("#main").innerHTML = html;
 }
 
@@ -420,6 +423,7 @@ function toast(msg,accion,fn){
 }
 const fallo = e => toast(e?.code==="permission-denied" ? "Tu cuenta no tiene permiso para editar." : "No se pudo guardar: "+(e?.code||e?.message||e));
 function exigeEscritura(){
+  if(!store){ toast("Sin conexión con la lista compartida. Pulsa Reintentar."); return false; }
   if(store.puedeEscribir()) return true;
   toast("Entra con Google para editar la lista.");
   return false;
@@ -486,6 +490,7 @@ document.addEventListener("click", e=>{
     $("#confirmText").textContent = juegos.find(x=>x.id===borrarId)?.titulo || "";
     $("#confirm").showModal(); return;
   }
+  if(t.id==="retryBtn"){ location.reload(); return; }
   if(t.id==="seedBtn"){ t.disabled = true; store.seed().then(()=>toast("Lista inicial cargada.")).catch(e=>{t.disabled=false;fallo(e);}); }
 });
 $("#q").addEventListener("input", e=>{ texto = e.target.value; render(); });
@@ -496,12 +501,16 @@ render();
 try {
   store = firebaseConfig ? await storeFirebase() : storeLocal();
 } catch(err) {
+  // Sin caída a modo local: editar en este navegador creyendo que es la lista compartida perdería cambios.
   console.error(err);
-  store = storeLocal();
-  toast("No se pudo conectar con Firebase; usando modo local.");
+  store = null; sinConexion = true;
+  $("#mode").textContent = "Sin conexión";
+  render();
 }
-$("#mode").textContent = store.modo;
-store.sub(lista=>{ juegos = lista; cargado = true; render(); });
+if(store){
+  $("#mode").textContent = store.modo;
+  store.sub(lista=>{ juegos = lista; cargado = true; render(); });
+}
 }
 </script>
 </body>
