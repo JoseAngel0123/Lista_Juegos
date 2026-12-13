@@ -30,6 +30,7 @@ button{font:inherit;cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.55}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px;border-radius:6px}
 .wrap{max-width:1280px;margin:0 auto;padding:0 24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ic{width:18px;height:18px;flex:none}
 
 /* barra superior */
@@ -77,7 +78,6 @@ header .wrap{display:flex;align-items:center;gap:10px;min-height:64px;flex-wrap:
 .next b{font-family:var(--display);font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .next span{flex:none;opacity:.7}
 .next i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--hot);color:#1a0806;font-style:normal}
-.next[hidden]{display:none}
 .spin-btn{min-height:52px;border-radius:14px;padding:0 20px 0 14px;border:1px solid color-mix(in srgb,var(--done) 55%,transparent);background:rgb(63 217 194/.1);color:var(--ink)}
 .spin-btn:hover{background:rgb(63 217 194/.18);border-color:var(--done)}
 .spin-btn .dado{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--done);color:#062520}
@@ -87,17 +87,15 @@ header .wrap{display:flex;align-items:center;gap:10px;min-height:64px;flex-wrap:
 .feat:hover .cover{transform:perspective(900px) rotateY(0) rotateX(0)}
 .feat figcaption{font-size:13px;color:var(--mute)}
 .feat figcaption b{display:block;color:var(--ink);font:700 16px var(--display)}
-.feat[hidden]{display:none}
 
 /* herramientas */
 .tools{position:sticky;top:64px;z-index:20;background:rgb(12 10 17/.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .tools .wrap{display:flex;gap:10px;align-items:center;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;flex:1 1 640px;padding:4px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);width:fit-content;max-width:100%}
-.tabs{flex:0 1 auto}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;flex:0 1 auto;padding:4px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);width:fit-content;max-width:100%}
 .tab{flex:none;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:none;color:var(--mute);font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;transition:color .2s,background .2s}
 .tab:hover{color:var(--ink)}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.tab small{font:600 12px Inter;opacity:.7}
+.tab small{font:600 12px Inter;opacity:.85}
 .tab .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .spacer{flex:1 1 0}
 .search{flex:1 1 200px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px Inter;padding:0 14px}
@@ -132,7 +130,7 @@ section.sec{margin:0 0 64px}
 .card .cover{box-shadow:0 0 0 1px rgb(255 255 255/.07);transition:transform .35s var(--out),box-shadow .35s var(--out)}
 .card:hover .cover{transform:translateY(-6px);box-shadow:0 0 0 1px hsl(var(--h) 60% 60%/.5),0 22px 40px -18px hsl(var(--h) 70% 40%/.9)}
 .card:hover .cover img:not(.fondo){transform:scale(1.04)}
-.card .n{position:absolute;top:8px;left:8px;z-index:2;font:700 12px Inter;color:#fff;background:rgb(0 0 0/.55);backdrop-filter:blur(6px);padding:3px 9px;border-radius:99px}
+.card .n{position:absolute;top:8px;left:8px;z-index:2;font:600 12px Inter;color:#fff;background:rgb(0 0 0/.55);backdrop-filter:blur(6px);padding:3px 9px;border-radius:99px}
 .card .tools-c{position:absolute;top:6px;right:6px;z-index:2;display:flex;gap:4px;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .25s var(--out)}
 .card:hover .tools-c,.card:focus-within .tools-c{opacity:1;transform:none}
 @media(hover:none){.card .tools-c{opacity:1;transform:none}}
@@ -206,7 +204,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   .hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:44px;padding-bottom:36px;gap:0}
   .feat{display:none}
   .backdrop::after{background:linear-gradient(0deg,var(--bg) 5%,rgb(12 10 17/.78) 60%,rgb(12 10 17/.55))}
-  .tools{position:static}
+  header,.tools{position:static}
   .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:22px 14px}
   .sec-head .spin-btn{margin-left:0}
   .tabs{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -219,7 +217,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   .slot{width:132px}
   .reel{height:280px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+  /* sin destello: un contorno fijo marca el juego al que se llegó */
+  .card.flash .cover{outline:3px solid var(--hot);outline-offset:3px}
+}
 </style>
 </head>
 <body>
@@ -256,7 +258,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
 
 <div class="tools">
   <div class="wrap">
-    <div class="tabs" id="tabs" role="toolbar" aria-label="Secciones"></div>
+    <div class="tabs" id="tabs" role="group" aria-label="Secciones"></div>
     <span class="spacer"></span>
     <select class="search" id="estado" aria-label="Estado">
       <option value="todos">Todos</option>
@@ -428,7 +430,9 @@ function aplicarPerfil(){
   const nombre = PERFILES.find(p=>p.id===perfil).nombre;
   $("#quien").textContent = nombre;
   document.title = "Lista de juegos para "+nombre;
-  $("#perfiles").innerHTML = PERFILES.map(p=>`<button data-perfil="${p.id}" aria-pressed="${p.id===perfil}">${esc(p.nombre)}</button>`).join("");
+  // los botones se crean una vez; luego solo cambia aria-pressed (así no se pierde el foco)
+  if(!$("#perfiles").children.length) $("#perfiles").innerHTML = PERFILES.map(p=>`<button data-perfil="${p.id}">${esc(p.nombre)}</button>`).join("");
+  $("#perfiles").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.perfil===perfil));
 }
 function cambiarPerfil(id){
   if(id===perfil) return;
@@ -525,13 +529,18 @@ async function storeFirebase(){
   let usuario = null;
   const btn = $("#auth");
   btn.hidden = false;
-  btn.onclick = () => usuario ? signOut(auth) : signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>toast("No se pudo entrar: "+e.code));
+  btn.onclick = () => usuario ? signOut(auth) : signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{
+    // cerrar la ventana de Google no es un error
+    if(e.code==="auth/popup-closed-by-user" || e.code==="auth/cancelled-popup-request") return;
+    toast(e.code==="auth/popup-blocked" ? "El navegador bloqueó la ventana de Google: permite ventanas emergentes para esta página." : "No se pudo entrar: "+e.code);
+  });
   onAuthStateChanged(auth,u=>{ usuario=u; btn.textContent = u ? "Salir" : "Entrar con Google"; render(); });
   return {
     modo:"Lista compartida",
     puedeEscribir:() => !!usuario,
+    correo:() => usuario?.email || "",
     // "estimate": mientras el servidor confirma, los serverTimestamp llegan como fecha estimada y no como null
-    sub(f){ onSnapshot(col, s=>f(s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}))), e=>toast("Error al leer: "+e.code)); },
+    sub(f,err){ onSnapshot(col, s=>f(s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}))), e=>{ toast("Error al leer: "+e.code); err(); }); },
     add:g => addDoc(col,{...g,creado:serverTimestamp()}),
     upd:(id,p) => updateDoc(doc(db,"juegos",id),p),
     marcar:(id,hecho) => updateDoc(doc(db,"juegos",id), hecho ? {estado:"completado",pasado:serverTimestamp()} : {estado:"pendiente",pasado:deleteField()}),
@@ -567,18 +576,23 @@ function visibles(){
 }
 
 const iniciales = t => t.replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+const rotas = new Set();
 // Portada: capa generada siempre debajo; la imagen de Steam encima (si falla, se oculta y queda la generada).
 function portada(g,cargaYa){
   const a = arte(g), carga = cargaYa ? "eager" : "lazy";
   const img = (src,cls,alt) => `<img class="${cls}" src="${esc(src)}"${alt?` data-alt="${esc(alt)}"`:""} alt="" loading="${carga}" decoding="async" referrerpolicy="no-referrer">`;
-  let capas = "";
-  if(a?.vertical) capas = img(a.vertical,"vert",a.alt);
-  else if(a?.ancha) capas = img(a.ancha,"fondo") + img(a.ancha,"ancha");
+  // las imágenes que ya fallaron no se vuelven a pedir en cada render
+  let vert = a?.vertical, ancha = a?.ancha, capas = "";
+  if(vert && rotas.has(vert)){ ancha = a.alt; vert = null; }
+  if(ancha && rotas.has(ancha)) ancha = null;
+  if(vert) capas = img(vert,"vert",a.alt);
+  else if(ancha) capas = img(ancha,"fondo") + img(ancha,"ancha");
   return `<div class="cover" style="--h:${hue(g.titulo)}" aria-hidden="true"><div class="gen"><span>${esc(g.titulo)}</span><b>${esc(iniciales(g.titulo))}</b></div>${capas}</div>`;
 }
 document.addEventListener("error", e=>{
   const im = e.target;
   if(im.tagName!=="IMG" || !im.closest(".cover")) return;
+  rotas.add(im.getAttribute("src"));
   // sin portada vertical: probar la cabecera de Steam antes de rendirse
   if(im.dataset.alt){ const alt = im.dataset.alt; delete im.dataset.alt; im.className = "ancha"; im.src = alt; return; }
   im.closest(".cover").classList.add("sin-img");
@@ -597,7 +611,16 @@ function ponerFondo(g){
   im.src = src;
 }
 
+// render() reemplaza el HTML de pestañas y tarjetas: se recuerda qué botón tenía el foco para devolvérselo
+const CLAVES_FOCO = ["sec","tog","edit","del","ruleta"];
 function render(){
+  const a = document.activeElement, zona = a?.closest?.("#tabs,#main");
+  const k = zona && CLAVES_FOCO.find(k=>a.dataset[k]!==undefined);
+  const sel = k && `[data-${k}="${CSS.escape(a.dataset[k])}"]`;
+  pintar();
+  if(sel && !a.isConnected) zona.querySelector(sel)?.focus({preventScroll:true});
+}
+function pintar(){
   const total = juegos.length, hechos = juegos.filter(g=>g.estado==="completado").length;
   const pct = total ? Math.round(hechos/total*100) : 0;
   $("#progreso").innerHTML = !cargado ? (sinConexion ? "Sin conexión con la lista" : "Cargando la lista…")
@@ -673,7 +696,7 @@ function card(g){
     <h3>${esc(g.titulo)}</h3>
     ${g.nota?`<p class="note">“${esc(g.nota)}”</p>`:""}
     ${hecho&&fechaDe(g.pasado)?`<p class="fecha">Pasado el ${esc(fechaDe(g.pasado).toLocaleDateString("es-MX",FMT_FECHA))}</p>`:""}
-    <button class="check" data-tog="${esc(g.id)}" aria-pressed="${hecho}"><span class="box">${CHECK}</span>${hecho?"Pasado":"Marcar pasado"}</button>
+    <button class="check" data-tog="${esc(g.id)}" aria-pressed="${hecho}"><span class="box">${CHECK}</span>${hecho?"Pasado":"Marcar pasado"}<span class="sr">: ${esc(g.titulo)}</span></button>
   </article>`;
 }
 
@@ -735,7 +758,10 @@ function toast(msg,accion,fn){
   $("#toast").classList.add("show");
   clearTimeout(tTimer); tTimer = setTimeout(()=>$("#toast").classList.remove("show"), accion?6000:3500);
 }
-const fallo = e => toast(e?.code==="permission-denied" ? "Tu cuenta no tiene permiso para editar." : "No se pudo guardar: "+(e?.code||e?.message||e));
+// se muestra el correo con que se entró: así se ve si es otra cuenta o si falta en las reglas
+const fallo = e => toast(e?.code==="permission-denied"
+  ? `Tu cuenta${store?.correo?.() ? " ("+store.correo()+")" : ""} no tiene permiso para editar.`
+  : "No se pudo guardar: "+(e?.code||e?.message||e));
 function exigeEscritura(){
   if(!store){ toast("Sin conexión con la lista compartida. Pulsa Reintentar."); return false; }
   if(store.puedeEscribir()) return true;
@@ -830,9 +856,16 @@ try {
   render();
 }
 if(store){
+  const sinRed = () => { if(cargado) return; sinConexion = true; $("#mode").textContent = "Sin conexión"; $("#mode").classList.remove("on"); render(); };
   $("#mode").textContent = store.modo;
   $("#mode").classList.add("on");
-  store.sub(lista=>{ todos = lista; aplicarPerfil(); cargado = true; render(); });
+  store.sub(lista=>{
+    todos = lista; cargado = true; sinConexion = false;
+    $("#mode").textContent = store.modo; $("#mode").classList.add("on");
+    aplicarPerfil(); render();
+  }, sinRed);
+  // si la lista no llega en 12 s (bloqueador, red caída), mostrar Reintentar; si llega después, se pinta igual
+  setTimeout(sinRed, 12000);
 }
 }
 </script>
