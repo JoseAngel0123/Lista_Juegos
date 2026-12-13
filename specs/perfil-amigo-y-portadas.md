@@ -1,5 +1,5 @@
 # Spec: Perfil del amigo y portada por link
-Estado: en curso
+Estado: terminada (2026-12-12)
 Proyecto: Lista_Juegos
 
 ## 1. Qué podrá hacer el usuario
@@ -43,7 +43,7 @@ Proyecto: Lista_Juegos
   - Hades con link de Steam: `lista=amigo`, img `.../1145360/library_600x900.jpg`; juego sin link sin campo `portada`.
   - Contador del amigo "0 de 2"; al volver a jose: 26 tarjetas, "4 de 26", hash vacío.
   - Captura de la lista del amigo con portada por link (Hollow Knight) y portada con iniciales.
-  - Pendiente: Jose publica `firestore.rules` y lo prueba en la página real.
+  - Página real (2026-12-12): Jose publicó las reglas y confirmó que funciona.
 
 ## 6. Decisiones abiertas para Jose
 - Ninguna.
