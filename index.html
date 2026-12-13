@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista de juegos</title>
+<meta name="description" content="Estante compartido de juegos por pasar: ver, agregar y tachar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#120e17;--bg2:#1b1522;--card:#221a2b;--line:#352a41;
+  --ink:#f4eff8;--mute:#a99db6;
+  --hot:#ff5b4a;--done:#3fd9c2;
+  --r:14px;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.brand,.stamp,button,.tab{font-family:"Chakra Petch",Inter,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* barra superior */
+header{position:sticky;top:0;z-index:20;background:rgb(18 14 23/.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:62px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:20px;display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{width:30px;height:30px}
+.mode{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:4px 12px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-weight:600}
+.btn:hover{border-color:var(--mute)}
+.btn.hot{background:var(--hot);border-color:var(--hot);color:#1a0b08}
+.btn.hot:hover{filter:brightness(1.08)}
+
+/* portada: el estante */
+.hero{background:radial-gradient(120% 90% at 85% 0%,#3a1d3a 0%,transparent 60%),radial-gradient(90% 80% at 0% 100%,#1d2a3a 0%,transparent 60%),var(--bg);border-bottom:1px solid var(--line)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:end;padding-top:48px;padding-bottom:0}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:0 0 14px}
+.hero p{color:var(--mute);margin:0 0 22px;max-width:46ch}
+.meter{height:14px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--done),#9ef0e2);border-radius:99px;transition:width .6s}
+.nums{display:flex;gap:28px;margin:18px 0 40px;flex-wrap:wrap}
+.nums b{display:block;font-family:"Chakra Petch";font-size:34px;line-height:1}
+.nums span{font-size:13px;color:var(--mute)}
+.shelf{position:relative;display:flex;align-items:flex-end;gap:4px;min-height:300px;padding:0 14px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.shelf::after{content:"";position:sticky;right:0}
+.board{height:18px;background:linear-gradient(#5a3e2c,#3a271b);border-radius:4px 4px 0 0;box-shadow:0 -2px 0 #77543c inset}
+.spine{flex:none;width:40px;border-radius:5px 5px 2px 2px;border:0;padding:10px 0;color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);font:600 13px "Chakra Petch";letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset -6px 0 0 rgb(0 0 0/.22),inset 3px 0 0 rgb(255 255 255/.12);transition:transform .2s,filter .2s}
+.spine:hover{transform:rotate(180deg) translateY(8px)}
+.spine.done{filter:saturate(.35) brightness(.75)}
+.spine.done::before{content:"";display:inline-block;width:10px;height:10px;margin-bottom:6px;border-radius:50%;background:var(--done);box-shadow:0 0 10px var(--done)}
+
+/* herramientas */
+.tools{position:sticky;top:62px;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.tools .wrap{display:flex;gap:10px;align-items:center;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 600px}
+.tab{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid transparent;background:none;color:var(--mute);font-weight:600}
+.tab[aria-pressed=true]{background:var(--bg2);border-color:var(--line);color:var(--ink)}
+.tab small{color:var(--mute);font-weight:500;margin-left:4px}
+.search{flex:1 1 200px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px Inter;padding:0 14px}
+select.search{flex:0 1 170px}
+
+/* secciones y tarjetas */
+main{padding:28px 0 80px}
+section.sec{margin:0 0 44px}
+.sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.sec-head h2{font-size:28px;margin:0;line-height:1.1}
+.sec-head .count{color:var(--mute);font-size:14px}
+.sec-head .mini{flex:0 0 120px;height:6px;border-radius:9px;background:var(--bg2);overflow:hidden;align-self:center}
+.sec-head .mini i{display:block;height:100%;background:var(--sec)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.card{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-height:132px;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:#4b3d5b}
+.card .tint{background:var(--c)}
+.card .body{padding:14px 14px 12px 16px;display:flex;flex-direction:column;gap:6px}
+.card .n{font:600 12px "Chakra Petch";color:var(--mute)}
+.card h3{margin:0;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.card .note{margin:0;color:var(--mute);font-size:14px;font-style:italic}
+.card .row{display:flex;gap:6px;margin-top:auto;padding-top:8px;align-items:center}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-weight:600;font-size:14px}
+.check .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center}
+.check .box svg{width:14px;height:14px;opacity:0}
+.icon{width:44px;height:44px;border-radius:10px;border:1px solid transparent;background:none;color:var(--mute);display:grid;place-items:center}
+.icon:hover{background:var(--bg2);color:var(--ink)}
+.icon svg{width:18px;height:18px}
+.card.done{background:#1a1520}
+.card.done h3{padding-right:72px;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--done);color:var(--mute)}
+.card.done .tint{filter:saturate(.3) brightness(.7)}
+.card.done .check{border-color:var(--done);color:var(--done)}
+.card.done .check .box{border-color:var(--done);background:var(--done)}
+.card.done .check .box svg{opacity:1}
+.stamp{position:absolute;top:16px;right:-6px;transform:rotate(9deg);border:3px solid var(--done);color:var(--done);padding:2px 10px;border-radius:8px;font-weight:700;font-size:15px;letter-spacing:.06em;opacity:.9;pointer-events:none;background:rgb(18 14 23/.6)}
+.card.flash{animation:flash 1.2s}
+@keyframes flash{0%,40%{border-color:var(--hot);box-shadow:0 0 0 3px var(--hot)}}
+.empty{color:var(--mute);border:1px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center}
+.seed{margin-top:12px}
+
+/* diálogos y avisos */
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg2);color:var(--ink);padding:0;width:min(460px,calc(100% - 32px))}
+dialog::backdrop{background:rgb(5 3 8/.7)}
+dialog form{padding:24px;display:grid;gap:14px}
+dialog h2{margin:0;font-size:24px}
+dialog label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+dialog input,dialog select,dialog textarea{font:16px Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+dialog textarea{min-height:76px;resize:vertical}
+dialog .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,calc(100% + 40px));visibility:hidden;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-weight:500;transition:transform .25s;z-index:50;max-width:calc(100% - 24px)}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+.toast button{min-height:40px;border-radius:9px;border:0;background:var(--bg);color:var(--ink);padding:0 14px;font-weight:600}
+.toast button:empty{display:none}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding:22px 0}
+
+@media(max-width:820px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:8px;padding-top:30px}
+  .nums{margin-bottom:20px}
+  .shelf{min-height:230px}
+  .tools{top:0;position:static}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="9" width="28" height="15" rx="7.5" fill="#ff5b4a"/><rect x="7" y="15" width="7" height="2.4" rx="1" fill="#120e17"/><rect x="9.3" y="12.7" width="2.4" height="7" rx="1" fill="#120e17"/><circle cx="21" cy="14.5" r="1.7" fill="#120e17"/><circle cx="24.5" cy="18" r="1.7" fill="#120e17"/></svg>
+      Lista de juegos
+    </div>
+    <span class="mode" id="mode">Cargando…</span>
+    <button class="btn" id="auth" hidden>Entrar con Google</button>
+    <button class="btn hot" id="addBtn">+ Agregar juego</button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1 id="headline">El estante de pendientes</h1>
+      <p>Lo que toca jugar, lo que hay que jugar en línea, los platinos que nos esperan y las recomendaciones. Tacha cada juego al pasarlo.</p>
+      <div class="meter" role="progressbar" aria-label="Avance" id="meter"><i></i></div>
+      <div class="nums" id="nums"></div>
+    </div>
+    <div>
+      <div class="shelf" id="shelf" aria-label="Estante con todos los juegos"></div>
+      <div class="board"></div>
+    </div>
+  </div>
+</div>
+
+<div class="tools">
+  <div class="wrap">
+    <div class="tabs" id="tabs" role="toolbar" aria-label="Secciones"></div>
+    <select class="search" id="estado" aria-label="Estado">
+      <option value="todos">Todos</option>
+      <option value="pendiente">Por pasar</option>
+      <option value="completado">Pasados</option>
+    </select>
+    <input class="search" id="q" type="search" placeholder="Buscar juego…" aria-label="Buscar juego">
+  </div>
+</div>
+
+<main class="wrap" id="main"></main>
+
+<footer><div class="wrap" id="foot">Lista de juegos · Hecha a mano</div></footer>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2 id="dlgTitle">Agregar juego</h2>
+    <label>Nombre del juego<input id="fTitulo" required maxlength="80" autocomplete="off"></label>
+    <label>Sección<select id="fSeccion"></select></label>
+    <label>Nota (opcional)<textarea id="fNota" maxlength="200" placeholder="Ej. el DLC quién sabe"></textarea></label>
+    <div class="acts">
+      <button type="button" class="btn" id="cancel">Cancelar</button>
+      <button type="submit" class="btn hot" id="save">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm">
+  <form method="dialog" id="confirmForm">
+    <h2>¿Quitar este juego?</h2>
+    <p id="confirmText" style="margin:0;color:var(--mute)"></p>
+    <div class="acts">
+      <button type="button" class="btn" id="noDel">Cancelar</button>
+      <button type="submit" class="btn hot">Quitar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn"></button></div>
+
+<script type="module">
+// ─── Configuración de Firebase ───────────────────────────────────────────
+// Pega aquí el objeto que te da Firebase (Configuración del proyecto → Tus apps → Web).
+// Mientras sea null, la página funciona en "modo local" (solo en este navegador).
+const firebaseConfig = null;
+const FB = "https://www.gstatic.com/firebasejs/11.0.2/";
+
+// ─── Lista inicial ───────────────────────────────────────────────────────
+const SECCIONES = [
+  {id:"pendientes", nombre:"Por jugar", color:"#ff5b4a"},
+  {id:"online",     nombre:"Juegos online", color:"#5b8cff"},
+  {id:"platinos",   nombre:"Posibles platinos", color:"#e8c547"},
+  {id:"probar",     nombre:"Deberías probar", color:"#3fd9c2"},
+];
+const SEED = [
+  ["pendientes","Sekiro: Shadows Die Twice","",1],
+  ["pendientes","Cyberpunk 2077 + DLC Phantom Liberty","El DLC quién sabe",0],
+  ["pendientes","Hollow Knight: Silksong + DLC","",0],
+  ["pendientes","Clair Obscur: Expedition 33","Como no se lo pase lo mato",1],
+  ["pendientes","Dragon Ball: Sparking! Zero","",1],
+  ["pendientes","God of War Ragnarök","Posible (juanito se va) (quién sabe tons)",1],
+  ["pendientes","Phantom Blade Zero","Pls",0],
+  ["pendientes","Crushed In Time","",0],
+  ["pendientes","Dispatch","",0],
+  ["pendientes","Tomb Raider: Legacy of Atlantis","Aún ni sale",0],
+  ["pendientes","Wuchang: Fallen Feathers","¿? Muy bodrio (ESPERO QUE NO EH)",0],
+  ["online","Raft","",0],
+  ["online","Sons Of The Forest","",0],
+  ["online","Elden Ring Nightreign","Platino (Bait)",0],
+  ["platinos","Sekiro: Shadows Die Twice","",0],
+  ["platinos","Black Myth: Wukong","Cuando se dé cuenta se arrepentirá",0],
+  ["platinos","Elden Ring Nightreign","Bodrioreign",0],
+  ["probar","Stellar Blade","",0],
+  ["probar","Control","",0],
+  ["probar","Persona 3","MUY BAIT",0],
+  ["probar","Nine Sols","Porfavor",0],
+  ["probar","Subnautica","Hay que llegar a la meta de laiks chabales",0],
+  ["probar","Outlast 1 & 2","",0],
+  ["probar","Atomic Heart","",0],
+  ["probar","Atomic Heart 2","",0],
+  ["probar","The Miner Was Replace (DLC)","",0],
+].map(([seccion,titulo,nota,hecho],i)=>({seccion,titulo,nota,estado:hecho?"completado":"pendiente",orden:i+1}));
+
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hue = s => [...s].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+const colorDe = t => `hsl(${hue(t)} 62% 46%)`;
+const CHECK = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="#120e17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PEN = '<svg viewBox="0 0 20 20"><path d="M13.5 3.5l3 3L7 16H4v-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const BIN = '<svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
+let juegos = [];          // [{id, titulo, seccion, nota, estado, orden}]
+let filtroSec = "todos", filtroEstado = "todos", texto = "";
+let editId = null, borrarId = null, cargado = false;
+
+// ─── Almacenes: local (navegador) o Firebase (compartido) ─────────────
+function storeLocal(){
+  const KEY = "lista-juegos-v1";
+  const leer = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const guardar = l => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch {} };
+  let lista = leer() || SEED.map((g,i)=>({...g,id:"g"+i}));
+  guardar(lista);
+  let cb = () => {};
+  const emit = () => { guardar(lista); cb(lista.slice()); };
+  return {
+    modo:"Modo local · solo este navegador",
+    puedeEscribir:() => true,
+    sub(f){ cb = f; emit(); },
+    async add(g){ lista.push({...g,id:"g"+Date.now()}); emit(); },
+    async upd(id,p){ lista = lista.map(g=>g.id===id?{...g,...p}:g); emit(); },
+    async del(id){ lista = lista.filter(g=>g.id!==id); emit(); },
+    async restore(g){ lista.push(g); emit(); },
+    async seed(){},
+  };
+}
+
+async function storeFirebase(){
+  const [{initializeApp},{getFirestore,collection,onSnapshot,addDoc,updateDoc,deleteDoc,doc,setDoc,writeBatch,serverTimestamp},{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}] =
+    await Promise.all([import(FB+"firebase-app.js"),import(FB+"firebase-firestore.js"),import(FB+"firebase-auth.js")]);
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app), auth = getAuth(app);
+  const col = collection(db,"juegos");
+  let usuario = null;
+  const btn = $("#auth");
+  btn.hidden = false;
+  btn.onclick = () => usuario ? signOut(auth) : signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>toast("No se pudo entrar: "+e.code));
+  onAuthStateChanged(auth,u=>{ usuario=u; btn.textContent = u ? "Salir" : "Entrar con Google"; render(); });
+  return {
+    modo:"Lista compartida",
+    puedeEscribir:() => !!usuario,
+    sub(f){ onSnapshot(col, s=>f(s.docs.map(d=>({id:d.id,...d.data()}))), e=>toast("Error al leer: "+e.code)); },
+    add:g => addDoc(col,{...g,creado:serverTimestamp()}),
+    upd:(id,p) => updateDoc(doc(db,"juegos",id),p),
+    del:id => deleteDoc(doc(db,"juegos",id)),
+    restore:({id,...g}) => setDoc(doc(db,"juegos",id),g),
+    async seed(){ const b = writeBatch(db); SEED.forEach(g=>b.set(doc(col),{...g,creado:serverTimestamp()})); await b.commit(); },
+  };
+}
+
+let store;
+
+// ─── Pintar ────────────────────────────────────────────────────────────
+function visibles(){
+  const q = texto.trim().toLowerCase();
+  return juegos.filter(g =>
+    (filtroSec==="todos"||g.seccion===filtroSec) &&
+    (filtroEstado==="todos"||g.estado===filtroEstado) &&
+    (!q || (g.titulo+" "+(g.nota||"")).toLowerCase().includes(q)));
+}
+
+function render(){
+  const total = juegos.length, hechos = juegos.filter(g=>g.estado==="completado").length;
+  const pct = total ? Math.round(hechos/total*100) : 0;
+  $("#headline").textContent = total ? `${hechos} de ${total} juegos pasados` : "El estante está vacío";
+  $("#meter i").style.width = pct+"%";
+  $("#meter").setAttribute("aria-valuenow",pct);
+  $("#nums").innerHTML = SECCIONES.map(s=>{
+    const l = juegos.filter(g=>g.seccion===s.id), h = l.filter(g=>g.estado==="completado").length;
+    return `<div><b style="color:${s.color}">${h}/${l.length}</b><span>${esc(s.nombre)}</span></div>`;
+  }).join("");
+
+  // estante: un lomo por juego, alturas variadas
+  $("#shelf").innerHTML = juegos.map(g=>
+    `<button class="spine${g.estado==="completado"?" done":""}" data-go="${esc(g.id)}" title="${esc(g.titulo)}" style="background:${colorDe(g.titulo)};height:${190+hue(g.titulo+"x")%90}px">${esc(g.titulo)}</button>`).join("");
+
+  $("#tabs").innerHTML = [{id:"todos",nombre:"Todo"},...SECCIONES].map(s=>{
+    const n = s.id==="todos" ? total : juegos.filter(g=>g.seccion===s.id).length;
+    return `<button class="tab" data-sec="${s.id}" aria-pressed="${filtroSec===s.id}">${esc(s.nombre)}<small>${n}</small></button>`;
+  }).join("");
+
+  const vis = visibles();
+  const secs = SECCIONES.filter(s=>filtroSec==="todos"||s.id===filtroSec);
+  let html = secs.map(s=>{
+    const todos = juegos.filter(g=>g.seccion===s.id);
+    const lista = vis.filter(g=>g.seccion===s.id).sort((a,b)=>(a.orden||0)-(b.orden||0));
+    if(!lista.length && filtroSec==="todos" && (texto||filtroEstado!=="todos")) return "";
+    const h = todos.filter(g=>g.estado==="completado").length;
+    return `<section class="sec" style="--sec:${s.color}">
+      <div class="sec-head"><h2>${esc(s.nombre)}</h2><span class="count">${h} de ${todos.length} pasados</span><span class="mini"><i style="width:${todos.length?h/todos.length*100:0}%"></i></span></div>
+      ${lista.length ? `<div class="grid">${lista.map(card).join("")}</div>` : `<div class="empty">Nada por aquí todavía.</div>`}
+    </section>`;
+  }).join("");
+  if(!html) html = `<div class="empty">Ningún juego coincide con la búsqueda.</div>`;
+  if(cargado && !total) html = `<div class="empty">La lista está vacía.${store.puedeEscribir()?`<div class="seed"><button class="btn hot" id="seedBtn">Cargar la lista inicial (${SEED.length} juegos)</button></div>`:" Entra con Google para cargar la lista inicial."}</div>`;
+  if(!cargado) html = `<div class="empty">Cargando la lista…</div>`;
+  $("#main").innerHTML = html;
+}
+
+function card(g){
+  const hecho = g.estado==="completado";
+  const num = juegos.filter(x=>x.seccion===g.seccion).sort((a,b)=>(a.orden||0)-(b.orden||0)).indexOf(g)+1;
+  return `<article class="card${hecho?" done":""}" id="j-${esc(g.id)}" style="--c:${colorDe(g.titulo)}">
+    <div class="tint"></div>
+    <div class="body">
+      <span class="n">#${num}</span>
+      <h3>${esc(g.titulo)}</h3>
+      ${g.nota?`<p class="note">“${esc(g.nota)}”</p>`:""}
+      <div class="row">
+        <button class="check" data-tog="${esc(g.id)}" aria-pressed="${hecho}"><span class="box">${CHECK}</span>${hecho?"Pasado":"Marcar pasado"}</button>
+        <span style="margin-left:auto"></span>
+        <button class="icon" data-edit="${esc(g.id)}" aria-label="Editar ${esc(g.titulo)}">${PEN}</button>
+        <button class="icon" data-del="${esc(g.id)}" aria-label="Quitar ${esc(g.titulo)}">${BIN}</button>
+      </div>
+    </div>
+    ${hecho?`<span class="stamp">PASADO</span>`:""}
+  </article>`;
+}
+
+// ─── Avisos ─────────────────────────────────────────────────────────────
+let tTimer;
+function toast(msg,accion,fn){
+  $("#toastMsg").textContent = msg;
+  const b = $("#toastBtn"); b.textContent = accion||""; b.onclick = () => { $("#toast").classList.remove("show"); fn&&fn(); };
+  $("#toast").classList.add("show");
+  clearTimeout(tTimer); tTimer = setTimeout(()=>$("#toast").classList.remove("show"), accion?6000:3500);
+}
+const fallo = e => toast(e?.code==="permission-denied" ? "Tu cuenta no tiene permiso para editar." : "No se pudo guardar: "+(e?.code||e?.message||e));
+function exigeEscritura(){
+  if(store.puedeEscribir()) return true;
+  toast("Entra con Google para editar la lista.");
+  return false;
+}
+
+// ─── Diálogo agregar/editar ────────────────────────────────────────────
+$("#fSeccion").innerHTML = SECCIONES.map(s=>`<option value="${s.id}">${esc(s.nombre)}</option>`).join("");
+function abrir(g){
+  if(!exigeEscritura()) return;
+  editId = g?.id || null;
+  $("#dlgTitle").textContent = g ? "Editar juego" : "Agregar juego";
+  $("#fTitulo").value = g?.titulo || "";
+  $("#fNota").value = g?.nota || "";
+  $("#fSeccion").value = g?.seccion || (filtroSec!=="todos"?filtroSec:"probar");
+  $("#dlg").showModal();
+  $("#fTitulo").focus();
+}
+$("#addBtn").onclick = () => abrir();
+$("#cancel").onclick = () => $("#dlg").close();
+$("#form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const titulo = $("#fTitulo").value.trim(); if(!titulo) return;
+  const datos = {titulo, nota:$("#fNota").value.trim(), seccion:$("#fSeccion").value};
+  $("#dlg").close();
+  if(editId){
+    store.upd(editId,datos).then(()=>toast("Cambios guardados.")).catch(fallo);
+  } else {
+    const orden = Math.max(0,...juegos.map(g=>g.orden||0))+1;
+    store.add({...datos,estado:"pendiente",orden}).then(()=>toast(`“${titulo}” agregado.`)).catch(fallo);
+  }
+});
+
+// confirmación de borrado
+$("#noDel").onclick = () => $("#confirm").close();
+$("#confirmForm").addEventListener("submit", e=>{
+  e.preventDefault(); $("#confirm").close();
+  const g = juegos.find(x=>x.id===borrarId); if(!g) return;
+  store.del(g.id).then(()=>toast(`“${g.titulo}” quitado.`,"Deshacer",()=>store.restore(g).catch(fallo))).catch(fallo);
+});
+
+// ─── Clics ──────────────────────────────────────────────────────────────
+document.addEventListener("click", e=>{
+  const t = e.target.closest("button"); if(!t) return;
+  const d = t.dataset;
+  if(d.sec){ filtroSec = d.sec; render(); return; }
+  if(d.go){
+    if(filtroSec!=="todos"||filtroEstado!=="todos"||texto){ filtroSec="todos"; filtroEstado="todos"; texto=""; $("#q").value=""; $("#estado").value="todos"; render(); }
+    const el = document.getElementById("j-"+d.go);
+    if(el){ el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    return;
+  }
+  if(d.tog){
+    if(!exigeEscritura()) return;
+    const g = juegos.find(x=>x.id===d.tog); if(!g) return;
+    const nuevo = g.estado==="completado" ? "pendiente" : "completado";
+    store.upd(g.id,{estado:nuevo}).then(()=>{ if(nuevo==="completado") toast(`¡“${g.titulo}” pasado!`,"Deshacer",()=>store.upd(g.id,{estado:"pendiente"}).catch(fallo)); }).catch(fallo);
+    return;
+  }
+  if(d.edit){ abrir(juegos.find(x=>x.id===d.edit)); return; }
+  if(d.del){
+    if(!exigeEscritura()) return;
+    borrarId = d.del;
+    $("#confirmText").textContent = juegos.find(x=>x.id===borrarId)?.titulo || "";
+    $("#confirm").showModal(); return;
+  }
+  if(t.id==="seedBtn"){ t.disabled = true; store.seed().then(()=>toast("Lista inicial cargada.")).catch(e=>{t.disabled=false;fallo(e);}); }
+});
+$("#q").addEventListener("input", e=>{ texto = e.target.value; render(); });
+$("#estado").addEventListener("change", e=>{ filtroEstado = e.target.value; render(); });
+
+// ─── Arranque ──────────────────────────────────────────────────────────
+render();
+try {
+  store = firebaseConfig ? await storeFirebase() : storeLocal();
+} catch(err) {
+  console.error(err);
+  store = storeLocal();
+  toast("No se pudo conectar con Firebase; usando modo local.");
+}
+$("#mode").textContent = store.modo;
+store.sub(lista=>{ juegos = lista; cargado = true; render(); });
+}
+</script>
+</body>
+</html>

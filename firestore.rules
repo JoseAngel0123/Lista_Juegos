@@ -1,0 +1,25 @@
+rules_version = '2';
+// Reglas de Firestore para Lista_Juegos.
+// Cualquiera con el link puede VER la lista; solo las cuentas de Google de abajo pueden editarla.
+// Antes de publicar: cambia los dos correos (el tuyo y el de tu amigo) y pega esto en
+// Firebase → Firestore Database → Reglas → Publicar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function permitido() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email in ['TU_CORREO@gmail.com', 'CORREO_DE_TU_AMIGO@gmail.com'];
+    }
+    function valido() {
+      let d = request.resource.data;
+      return d.titulo is string && d.titulo.size() > 0 && d.titulo.size() <= 80
+        && d.seccion in ['pendientes', 'online', 'platinos', 'probar']
+        && d.estado in ['pendiente', 'completado']
+        && (!('nota' in d) || (d.nota is string && d.nota.size() <= 200));
+    }
+    match /juegos/{id} {
+      allow read: if true;
+      allow create, update: if permitido() && valido();
+      allow delete: if permitido();
+    }
+  }
+}
