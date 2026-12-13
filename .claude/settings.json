@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/.git/**)",
+      "Read(**/node_modules/**)",
+      "Read(**/dist/**)",
+      "Read(**/build/**)",
+      "Read(**/*.exe)",
+      "Read(**/*.dll)",
+      "Read(**/*.zip)",
+      "Read(**/*.7z)",
+      "Read(**/*.iso)"
+    ]
+  }
+}
