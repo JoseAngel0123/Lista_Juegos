@@ -95,6 +95,7 @@ section.sec{margin:0 0 44px}
 .card .body{padding:14px 14px 12px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .card h3{margin:0;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
 .card .note{margin:0;color:var(--mute);font-size:14px;font-style:italic}
+.card .fecha{margin:0;color:var(--done);font-size:13px}
 .card .row{display:flex;gap:6px;margin-top:auto;padding-top:8px;align-items:center}
 .check{white-space:nowrap;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-weight:600;font-size:14px}
 .check .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center}
@@ -292,6 +293,14 @@ function storeLocal(){
     sub(f){ cb = f; emit(); },
     async add(g){ lista.push({...g,id:"g"+Date.now()}); emit(); },
     async upd(id,p){ lista = lista.map(g=>g.id===id?{...g,...p}:g); emit(); },
+    async marcar(id,hecho){
+      lista = lista.map(g=>{
+        if(g.id!==id) return g;
+        const {pasado,...resto} = g;
+        return hecho ? {...resto,estado:"completado",pasado:Date.now()} : {...resto,estado:"pendiente"};
+      });
+      emit();
+    },
     async del(id){ lista = lista.filter(g=>g.id!==id); emit(); },
     async restore(g){ lista.push(g); emit(); },
     async seed(){},
@@ -299,7 +308,7 @@ function storeLocal(){
 }
 
 async function storeFirebase(){
-  const [{initializeApp},{getFirestore,collection,onSnapshot,addDoc,updateDoc,deleteDoc,doc,setDoc,writeBatch,serverTimestamp},{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}] =
+  const [{initializeApp},{getFirestore,collection,onSnapshot,addDoc,updateDoc,deleteDoc,doc,setDoc,writeBatch,serverTimestamp,deleteField},{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}] =
     await Promise.all([import(FB+"firebase-app.js"),import(FB+"firebase-firestore.js"),import(FB+"firebase-auth.js")]);
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app), auth = getAuth(app);
@@ -312,9 +321,11 @@ async function storeFirebase(){
   return {
     modo:"Lista compartida",
     puedeEscribir:() => !!usuario,
-    sub(f){ onSnapshot(col, s=>f(s.docs.map(d=>({id:d.id,...d.data()}))), e=>toast("Error al leer: "+e.code)); },
+    // "estimate": mientras el servidor confirma, los serverTimestamp llegan como fecha estimada y no como null
+    sub(f){ onSnapshot(col, s=>f(s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}))), e=>toast("Error al leer: "+e.code)); },
     add:g => addDoc(col,{...g,creado:serverTimestamp()}),
     upd:(id,p) => updateDoc(doc(db,"juegos",id),p),
+    marcar:(id,hecho) => updateDoc(doc(db,"juegos",id), hecho ? {estado:"completado",pasado:serverTimestamp()} : {estado:"pendiente",pasado:deleteField()}),
     del:id => deleteDoc(doc(db,"juegos",id)),
     restore:({id,...g}) => setDoc(doc(db,"juegos",id),g),
     async seed(){ const b = writeBatch(db); SEED.forEach(g=>b.set(doc(col),{...g,creado:serverTimestamp()})); await b.commit(); },
@@ -393,6 +404,13 @@ function render(){
   $("#main").innerHTML = html;
 }
 
+// pasado: Timestamp de Firestore o número (modo local); null si falta o no es válido
+function fechaDe(p){
+  const d = typeof p?.toDate==="function" ? p.toDate() : typeof p==="number" ? new Date(p) : null;
+  return d && !isNaN(d) ? d : null;
+}
+const FMT_FECHA = {day:"numeric",month:"short",year:"numeric"};
+
 function card(g){
   const hecho = g.estado==="completado";
   const num = ordenados(g.seccion).indexOf(g)+1;
@@ -402,6 +420,7 @@ function card(g){
     <div class="body">
       <h3>${esc(g.titulo)}</h3>
       ${g.nota?`<p class="note">“${esc(g.nota)}”</p>`:""}
+      ${hecho&&fechaDe(g.pasado)?`<p class="fecha">Pasado el ${esc(fechaDe(g.pasado).toLocaleDateString("es-MX",FMT_FECHA))}</p>`:""}
       <div class="row">
         <button class="check" data-tog="${esc(g.id)}" aria-pressed="${hecho}"><span class="box">${CHECK}</span>${hecho?"Pasado":"Marcar pasado"}</button>
         <span style="margin-left:auto"></span>
@@ -480,7 +499,7 @@ document.addEventListener("click", e=>{
     const g = juegos.find(x=>x.id===d.tog); if(!g) return;
     const nuevo = g.estado==="completado" ? "pendiente" : "completado";
     if(nuevo==="completado"){ const r = t.getBoundingClientRect(); confeti(r.left+r.width/2, r.top+r.height/2); }
-    store.upd(g.id,{estado:nuevo}).then(()=>{ if(nuevo==="completado") toast(`¡“${g.titulo}” pasado!`,"Deshacer",()=>store.upd(g.id,{estado:"pendiente"}).catch(fallo)); }).catch(fallo);
+    store.marcar(g.id,nuevo==="completado").then(()=>{ if(nuevo==="completado") toast(`¡“${g.titulo}” pasado!`,"Deshacer",()=>store.marcar(g.id,false).catch(fallo)); }).catch(fallo);
     return;
   }
   if(d.edit){ abrir(juegos.find(x=>x.id===d.edit)); return; }

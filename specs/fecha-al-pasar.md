@@ -1,5 +1,5 @@
 # Spec: Fecha al pasar un juego
-Estado: borrador
+Estado: en curso (aprobada 2026-12-12)
 Proyecto: Lista_Juegos (`index.html`, `firestore.rules`)
 
 ## 1. Qué podrá hacer el usuario
@@ -47,14 +47,23 @@ Las pruebas van en este orden, porque la 2 necesita lo que deja la 1.
 - Prueba 4 (seguridad): repetir lectura pública 200 / escritura sin sesión 403 con el mismo método de la auditoría.
 - Prueba 5 (fecha pendiente): con DevTools en "Offline", marcar un juego. La tarjeta muestra la fecha estimada al instante y no "undefined". Después borrarlo, deshacer el borrado y volver a "Online": el juego vuelve sin 403. Sin el modo Offline, el servidor confirma antes de que termine el diálogo de borrar, y esta prueba solo cubriría el camino normal.
 - Evidencia esperada: capturas y salidas de comando en la bitácora del proyecto.
-- Evidencia obtenida: (se llena al terminar, con fecha)
+- Evidencia obtenida (2026-12-12, Claude):
+  - Prueba 3 (modo local), en Edge headless sobre una copia forzada a modo local:
+    - Al marcar: `estado=completado`, `pasado` es número en memoria y en localStorage, y la tarjeta dice "Pasado el 12 dic 2026".
+    - Al desmarcar: `estado=pendiente`, sin `pasado` y sin fecha en la tarjeta.
+    - Los 4 juegos viejos se ven sin fecha y no aparece "undefined".
+    - **PASA.**
+  - SDK 11.0.2: su lista de exportaciones incluye `deleteField`, `serverTimestamp`, `updateDoc` y `onSnapshot`, y el código acepta la opción `"estimate"`.
+  - Firebase desde Edge headless: no carga la lista ni con `file://` ni con `127.0.0.1`. La versión anterior (HEAD) se comporta igual, así que es una limitación del entorno de prueba y no del cambio.
+  - Pendientes (Jose, tras publicar las reglas): pruebas 1, 2, 4 y 5 en la página real.
 
 ## 6. Decisiones abiertas para Jose
-1. ¿Los 4 juegos que ya están pasados se quedan sin fecha o les pones una a mano desde la consola? Recomiendo dejarlos sin fecha.
-2. ¿Se puede corregir la fecha desde el diálogo de editar? Recomiendo que no por ahora (sería otra spec).
-3. ¿Formato corto ("12 dic 2026") o relativo ("hace 3 días")? Recomiendo el corto, porque no cambia con el tiempo.
+Ninguna (las 3 se resolvieron el 2026-12-12, ver sección 7).
 
 ## 7. Decisiones tomadas
+- 2026-12-12 (Jose): los 4 juegos que ya estaban pasados se quedan sin fecha.
+- 2026-12-12 (Jose): la fecha no se edita a mano por ahora.
+- 2026-12-12 (Jose): formato corto ("12 dic 2026"), porque no cambia con el tiempo.
 - 2026-12-12: se usa `serverTimestamp()` y no la hora del teléfono, para que la fecha no dependa del reloj de cada quien (en modo local no hay servidor y se usa `Date.now()`).
 - 2026-12-12: se lee con `serverTimestamps:"estimate"` en vez de quitar los `null` a mano antes de `restore`. Es más simple y corrige también `creado`.
 - 2026-12-12: la prueba de EGM sobre esta spec no llegó a correr (ver `Agentes\estado\bitacoras\2026-11-15_portero_egm.md`). La spec se revisó sin EGM.

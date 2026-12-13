@@ -11,13 +11,14 @@ service cloud.firestore {
     }
     function valido() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['titulo', 'seccion', 'nota', 'estado', 'orden', 'creado'])
+      return d.keys().hasOnly(['titulo', 'seccion', 'nota', 'estado', 'orden', 'creado', 'pasado'])
         && d.titulo is string && d.titulo.size() > 0 && d.titulo.size() <= 80
         && d.seccion in ['pendientes', 'online', 'platinos', 'probar']
         && d.estado in ['pendiente', 'completado']
         && (!('nota' in d) || (d.nota is string && d.nota.size() <= 200))
         && (!('orden' in d) || d.orden is number)
-        && (!('creado' in d) || d.creado is timestamp);
+        && (!('creado' in d) || d.creado is timestamp)
+        && (!('pasado' in d) || d.pasado is timestamp);
     }
     match /juegos/{id} {
       allow read: if true;
