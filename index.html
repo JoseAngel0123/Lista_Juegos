@@ -84,7 +84,9 @@ header .wrap{display:flex;align-items:center;gap:10px;min-height:64px;flex-wrap:
 .spin-btn .ic{width:20px;height:20px}
 .feat{position:relative;width:230px;margin:0;display:grid;gap:12px;justify-items:start}
 .feat .cover{width:100%;border-radius:14px;box-shadow:0 30px 60px -20px rgb(0 0 0/.9),0 0 0 1px rgb(255 255 255/.1);transform:perspective(900px) rotateY(-9deg) rotateX(3deg);transition:transform .6s var(--out)}
-.feat:hover .cover{transform:perspective(900px) rotateY(0) rotateX(0)}
+.feat:hover .cover,.feat-go:focus-visible .cover{transform:perspective(900px) rotateY(0) rotateX(0)}
+.feat-go{display:block;width:100%;padding:0;border:0;background:none;border-radius:14px}
+.feat.cambia{animation:entra .6s var(--out)}
 .feat figcaption{font-size:13px;color:var(--mute)}
 .feat figcaption b{display:block;color:var(--ink);font:700 16px var(--display)}
 
@@ -611,6 +613,34 @@ function ponerFondo(g){
   im.src = src;
 }
 
+// ─── Destacado: portada grande y fondo del escaparate ───────────────────
+// Sale uno al azar de los no pasados del perfil (si ya pasó todos, de todos) y rota cada 8 s.
+// Al cambiar de perfil, o si el destacado se pasa o se quita, sale otro al azar.
+let destacadoId = null;
+const candidatos = () => { const p = juegos.filter(g=>g.estado!=="completado"); return p.length ? p : juegos; };
+function otroDestacado(){
+  const c = candidatos().filter(g=>g.id!==destacadoId);
+  if(c.length) destacadoId = c[azar(c.length)].id;
+}
+function pintarDestacado(){
+  const c = candidatos();
+  if(!c.some(g=>g.id===destacadoId)) otroDestacado();
+  const foco = c.find(g=>g.id===destacadoId);
+  ponerFondo(foco);
+  const ft = $("#feat"); ft.hidden = !foco;
+  if(!foco || ft.dataset.id===foco.id+foco.titulo) return;
+  ft.dataset.id = foco.id+foco.titulo;
+  const sec = SECCIONES.find(s=>s.id===foco.seccion);
+  ft.innerHTML = `<button class="feat-go" data-go="${esc(foco.id)}" aria-label="Ver ${esc(foco.titulo)} en la lista">${portada(foco,true)}</button><figcaption>${esc(sec?.nombre||"")}<b>${esc(foco.titulo)}</b></figcaption>`;
+  ft.classList.remove("cambia"); void ft.offsetWidth; ft.classList.add("cambia");
+}
+setInterval(()=>{
+  // se pausa con la pestaña oculta, con el mouse o el foco encima, y con "reducir movimiento"
+  if(document.hidden || quieto() || $(".hero").matches(":hover") || $("#feat").matches(":focus-within")) return;
+  if(candidatos().length < 2) return;
+  otroDestacado(); pintarDestacado();
+}, 8000);
+
 // render() reemplaza el HTML de pestañas y tarjetas: se recuerda qué botón tenía el foco para devolvérselo
 const CLAVES_FOCO = ["sec","tog","edit","del","ruleta"];
 function render(){
@@ -632,17 +662,11 @@ function pintar(){
     return `<div style="--c:${s.color}"><i></i>${esc(s.nombre)} <b>${h}/${l.length}</b></div>`;
   }).join("");
 
-  // el que sigue: primero pendiente de "Por jugar" (si no hay, cualquiera pendiente)
+  // el que sigue: primer pendiente de "Por jugar" (fijo; el destacado de al lado es otra cosa)
   const sig = ordenados("pendientes").find(g=>g.estado!=="completado");
-  const foco = sig || juegos.find(g=>g.estado!=="completado");
   const nb = $("#next"); nb.hidden = !sig;
   if(sig){ nb.dataset.go = sig.id; nb.innerHTML = `<span>Sigue:</span><b>${esc(sig.titulo)}</b><i aria-hidden="true">${FLECHA}</i>`; }
-  ponerFondo(foco);
-  const ft = $("#feat"); ft.hidden = !foco;
-  if(foco && ft.dataset.id!==foco.id+foco.titulo){
-    ft.dataset.id = foco.id+foco.titulo;
-    ft.innerHTML = `${portada(foco,true)}<figcaption>${sig?"Sigue en la lista":"Pendiente"}<b>${esc(foco.titulo)}</b></figcaption>`;
-  }
+  pintarDestacado();
   const nProbar = juegos.filter(g=>g.seccion==="probar").length;
   document.querySelectorAll("[data-ruleta]").forEach(b=>b.disabled = !nProbar);
 
