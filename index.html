@@ -141,6 +141,14 @@ section.sec{margin:0 0 64px}
 .icon svg{width:17px;height:17px}
 .card h3{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.01em;font-weight:700;overflow-wrap:anywhere}
 .card .note{margin:-4px 0 0;color:var(--mute);font-size:14px;line-height:1.4;font-style:italic}
+.card[draggable=true]{cursor:grab}
+.card img{-webkit-user-drag:none}
+.card.arrastrando{opacity:.4}
+.card.sobre .cover{outline:3px dashed var(--sec,var(--hot));outline-offset:4px}
+.card .mov-c{position:absolute;bottom:8px;right:8px;z-index:2;display:flex;gap:4px;opacity:0;pointer-events:none;transition:opacity .2s}
+.card .mov-c:focus-within{opacity:1;pointer-events:auto}
+@media(hover:none){.card .mov-c{opacity:1;pointer-events:auto}}
+.icon:disabled{opacity:.35;pointer-events:none}
 .card .fecha{margin:-4px 0 0;color:var(--done);font-size:13px;font-weight:500}
 .check{margin-top:auto;white-space:nowrap;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 12px 0 10px;border-radius:11px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-weight:700;font-size:14px;transition:border-color .2s,background .2s}
 .check:hover{border-color:var(--done)}
@@ -343,6 +351,15 @@ const SECCIONES = [
   {id:"probar",     nombre:"Recomendaciones", color:"#3fd9c2",
    icono:ico('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>')},
 ];
+// Bloques que se ven: "Juegos Platinados" no es una sección de la base, son los platinos completados.
+const PLATINADOS = {id:"platinados", nombre:"Juegos Platinados", color:"#b9c6dd",
+   icono:ico('<circle cx="12" cy="15" r="5"/><path d="M9 11 6.5 3h3.5l2 5 2-5h3.5L15 11"/><path d="m12 13 .8 1.4 1.5.3-1.1 1.1.3 1.6-1.5-.7-1.5.7.3-1.6-1.1-1.1 1.5-.3z"/>')};
+const BLOQUES = SECCIONES.flatMap(s => s.id==="platinos" ? [s,PLATINADOS] : [s]);
+const bloqueDe = g => g.seccion==="platinos" && g.estado==="completado" ? "platinados" : g.seccion;
+const secDeBloque = b => b==="platinados" ? "platinos" : b;
+// en platinos se dice "platinado"; en lo demás, "pasado"
+const palabra = g => g.seccion==="platinos" ? "platinado" : "pasado";
+const Mayus = t => t[0].toUpperCase()+t.slice(1);
 const SEED = [
   ["pendientes","Sekiro: Shadows Die Twice","",1],
   ["pendientes","Cyberpunk 2077 + DLC Phantom Liberty","El DLC quién sabe",0],
@@ -516,6 +533,7 @@ function storeLocal(){
       });
       emit();
     },
+    async ordenar(c){ const m = new Map(c); lista = lista.map(g=>m.has(g.id)?{...g,orden:m.get(g.id)}:g); emit(); },
     async del(id){ lista = lista.filter(g=>g.id!==id); emit(); },
     async restore(g){ lista.push(g); emit(); },
     async seed(){},
@@ -546,6 +564,7 @@ async function storeFirebase(){
     add:g => addDoc(col,{...g,creado:serverTimestamp()}),
     upd:(id,p) => updateDoc(doc(db,"juegos",id),p),
     marcar:(id,hecho) => updateDoc(doc(db,"juegos",id), hecho ? {estado:"completado",pasado:serverTimestamp()} : {estado:"pendiente",pasado:deleteField()}),
+    async ordenar(c){ const b = writeBatch(db); c.forEach(([id,orden])=>b.update(doc(db,"juegos",id),{orden})); await b.commit(); },
     del:id => deleteDoc(doc(db,"juegos",id)),
     restore:({id,...g}) => setDoc(doc(db,"juegos",id),g),
     async seed(){ const b = writeBatch(db); SEED.forEach(g=>b.set(doc(col),{...g,creado:serverTimestamp()})); await b.commit(); },
@@ -555,7 +574,9 @@ async function storeFirebase(){
 let store;
 
 // ─── Pintar ────────────────────────────────────────────────────────────
-const ordenados = sec => juegos.filter(g=>g.seccion===sec).sort((a,b)=>(a.orden||0)-(b.orden||0));
+const porOrden = (a,b)=>(a.orden||0)-(b.orden||0);
+const ordenados = sec => juegos.filter(g=>g.seccion===sec).sort(porOrden);
+const delBloque = b => juegos.filter(g=>bloqueDe(g)===b).sort(porOrden);
 const quieto = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 function confeti(x,y,n=26){
   if(quieto()) return;
@@ -572,7 +593,7 @@ function confeti(x,y,n=26){
 function visibles(){
   const q = texto.trim().toLowerCase();
   return juegos.filter(g =>
-    (filtroSec==="todos"||g.seccion===filtroSec) &&
+    (filtroSec==="todos"||bloqueDe(g)===filtroSec) &&
     (filtroEstado==="todos"||g.estado===filtroEstado) &&
     (!q || (g.titulo+" "+(g.nota||"")).toLowerCase().includes(q)));
 }
@@ -642,7 +663,7 @@ setInterval(()=>{
 }, 8000);
 
 // render() reemplaza el HTML de pestañas y tarjetas: se recuerda qué botón tenía el foco para devolvérselo
-const CLAVES_FOCO = ["sec","tog","edit","del","ruleta"];
+const CLAVES_FOCO = ["sec","tog","edit","del","ruleta","mov"];
 function render(){
   const a = document.activeElement, zona = a?.closest?.("#tabs,#main");
   const k = zona && CLAVES_FOCO.find(k=>a.dataset[k]!==undefined);
@@ -670,21 +691,23 @@ function pintar(){
   const nProbar = juegos.filter(g=>g.seccion==="probar").length;
   document.querySelectorAll("[data-ruleta]").forEach(b=>b.disabled = !nProbar);
 
-  $("#tabs").innerHTML = [{id:"todos",nombre:"Todo"},...SECCIONES].map(s=>{
-    const n = s.id==="todos" ? total : juegos.filter(g=>g.seccion===s.id).length;
+  $("#tabs").innerHTML = [{id:"todos",nombre:"Todo"},...BLOQUES].map(s=>{
+    const n = s.id==="todos" ? total : juegos.filter(g=>bloqueDe(g)===s.id).length;
     return `<button class="tab" data-sec="${s.id}" aria-pressed="${filtroSec===s.id}">${s.color?`<i class="dot" style="--c:${s.color}"></i>`:""}${esc(s.nombre)}<small>${n}</small></button>`;
   }).join("");
 
   const vis = visibles();
-  const secs = SECCIONES.filter(s=>filtroSec==="todos"||s.id===filtroSec);
+  const secs = BLOQUES.filter(s=>filtroSec==="todos"||s.id===filtroSec);
   let html = secs.map(s=>{
-    const todos = juegos.filter(g=>g.seccion===s.id);
-    const lista = vis.filter(g=>g.seccion===s.id).sort((a,b)=>(a.orden||0)-(b.orden||0));
+    const todos = juegos.filter(g=>g.seccion===secDeBloque(s.id));
+    const lista = vis.filter(g=>bloqueDe(g)===s.id).sort(porOrden);
     if(!lista.length && filtroSec==="todos" && (texto||filtroEstado!=="todos")) return "";
     const h = todos.filter(g=>g.estado==="completado").length;
+    const cuenta = s.id==="platinados" ? `${h} ${h===1?"platinado":"platinados"}`
+      : `${h} de ${todos.length} ${s.id==="platinos"?"platinados":"pasados"}</span><span class="mini"><i style="width:${todos.length?h/todos.length*100:0}%"></i>`;
     const ruleta = s.id==="probar" && todos.length ? `<button class="btn spin-btn" data-ruleta="1"><span class="dado" aria-hidden="true">${ico('<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/>')}</span>Girar la ruleta</button>` : "";
     return `<section class="sec" style="--sec:${s.color}">
-      <div class="sec-head"><span class="sec-ico">${s.icono}</span><h2>${esc(s.nombre)}</h2><span class="count">${h} de ${todos.length} pasados</span><span class="mini"><i style="width:${todos.length?h/todos.length*100:0}%"></i></span>${ruleta}</div>
+      <div class="sec-head"><span class="sec-ico">${s.icono}</span><h2>${esc(s.nombre)}</h2><span class="count">${cuenta}</span>${ruleta}</div>
       ${lista.length ? `<div class="grid">${lista.map(card).join("")}</div>` : `<div class="empty">Nada por aquí todavía.</div>`}
     </section>`;
   }).join("");
@@ -704,10 +727,12 @@ function fechaDe(p){
 }
 const FMT_FECHA = {day:"numeric",month:"short",year:"numeric"};
 
-function card(g){
-  const hecho = g.estado==="completado";
-  const num = ordenados(g.seccion).indexOf(g)+1;
-  return `<article class="card${hecho?" done":""}" id="j-${esc(g.id)}" style="--h:${hue(g.titulo)}">
+// i y lista: posición entre las tarjetas visibles del bloque (para desactivar las flechas en los extremos)
+function card(g,i,lista){
+  const hecho = g.estado==="completado", p = palabra(g);
+  const num = delBloque(bloqueDe(g)).indexOf(g)+1;
+  const flecha = (dir,txt,d) => `<button class="icon" data-mov="${dir}:${esc(g.id)}" aria-label="${txt} ${esc(g.titulo)}"${d?" disabled":""}>${ico(`<path d="${dir<0?"M14 6l-6 6 6 6":"M10 6l6 6-6 6"}"/>`)}</button>`;
+  return `<article class="card${hecho?" done":""}" id="j-${esc(g.id)}" style="--h:${hue(g.titulo)}" draggable="true">
     <div style="position:relative">
       ${portada(g)}
       <span class="n">#${num}</span>
@@ -715,12 +740,13 @@ function card(g){
         <button class="icon" data-edit="${esc(g.id)}" aria-label="Editar ${esc(g.titulo)}">${PEN}</button>
         <button class="icon" data-del="${esc(g.id)}" aria-label="Quitar ${esc(g.titulo)}">${BIN}</button>
       </div>
-      ${hecho?`<span class="stamp">PASADO</span>`:""}
+      ${hecho?`<span class="stamp">${p.toUpperCase()}</span>`:""}
+      <div class="mov-c">${flecha(-1,"Mover antes",i===0)}${flecha(1,"Mover después",i===lista.length-1)}</div>
     </div>
     <h3>${esc(g.titulo)}</h3>
     ${g.nota?`<p class="note">“${esc(g.nota)}”</p>`:""}
-    ${hecho&&fechaDe(g.pasado)?`<p class="fecha">Pasado el ${esc(fechaDe(g.pasado).toLocaleDateString("es-MX",FMT_FECHA))}</p>`:""}
-    <button class="check" data-tog="${esc(g.id)}" aria-pressed="${hecho}"><span class="box">${CHECK}</span>${hecho?"Pasado":"Marcar pasado"}<span class="sr">: ${esc(g.titulo)}</span></button>
+    ${hecho&&fechaDe(g.pasado)?`<p class="fecha">${Mayus(p)} el ${esc(fechaDe(g.pasado).toLocaleDateString("es-MX",FMT_FECHA))}</p>`:""}
+    <button class="check" data-tog="${esc(g.id)}" aria-pressed="${hecho}"><span class="box">${CHECK}</span>${hecho?Mayus(p):"Marcar "+p}<span class="sr">: ${esc(g.titulo)}</span></button>
   </article>`;
 }
 
@@ -794,7 +820,7 @@ function exigeEscritura(){
 }
 
 // ─── Diálogo agregar/editar ────────────────────────────────────────────
-$("#fSeccion").innerHTML = SECCIONES.map(s=>`<option value="${s.id}">${esc(s.nombre)}</option>`).join("");
+$("#fSeccion").innerHTML = BLOQUES.map(s=>`<option value="${s.id}">${esc(s.nombre)}</option>`).join("");
 function abrir(g){
   if(!exigeEscritura()) return;
   editId = g?.id || null;
@@ -802,7 +828,7 @@ function abrir(g){
   $("#fTitulo").value = g?.titulo || "";
   $("#fNota").value = g?.nota || "";
   $("#fPortada").value = g?.portada || "";
-  $("#fSeccion").value = g?.seccion || (filtroSec!=="todos"?filtroSec:"probar");
+  $("#fSeccion").value = g ? bloqueDe(g) : (filtroSec!=="todos"?filtroSec:"probar");
   $("#dlg").showModal();
   $("#fTitulo").focus();
 }
@@ -813,14 +839,19 @@ $("#form").addEventListener("submit", e=>{
   const titulo = $("#fTitulo").value.trim(); if(!titulo) return;
   const portada = $("#fPortada").value.trim();
   if(portada && !/^https:\/\//i.test(portada)){ toast("El link de la portada debe empezar con https://"); $("#fPortada").focus(); return; }
-  const datos = {titulo, nota:$("#fNota").value.trim(), seccion:$("#fSeccion").value, portada};
+  const bloque = $("#fSeccion").value;
+  const datos = {titulo, nota:$("#fNota").value.trim(), seccion:secDeBloque(bloque), portada};
   $("#dlg").close();
   if(editId){
-    store.upd(editId,datos).then(()=>toast("Cambios guardados.")).catch(fallo);
+    // "Juegos Platinados" = platino completado (sin fecha: no se sabe cuándo fue); de vuelta a "Posibles platinos" = pendiente
+    const id = editId, antes = bloqueDe(juegos.find(x=>x.id===id)||{});
+    if(bloque==="platinados" && antes!=="platinados") datos.estado = "completado";
+    store.upd(id,datos).then(()=> bloque==="platinos" && antes==="platinados" ? store.marcar(id,false) : null)
+      .then(()=>toast("Cambios guardados.")).catch(fallo);
   } else {
     const orden = Math.max(0,...todos.map(g=>g.orden||0))+1;
     if(!portada) delete datos.portada;
-    store.add({...datos,estado:"pendiente",orden,lista:perfil}).then(()=>{ sonido.play("agregar"); toast(`“${titulo}” agregado.`); }).catch(fallo);
+    store.add({...datos,estado:bloque==="platinados"?"completado":"pendiente",orden,lista:perfil}).then(()=>{ sonido.play("agregar"); toast(`“${titulo}” agregado.`); }).catch(fallo);
   }
 });
 
@@ -833,6 +864,45 @@ $("#confirmForm").addEventListener("submit", e=>{
 });
 
 // ─── Clics ──────────────────────────────────────────────────────────────
+// ─── Orden manual: el juego "id" toma el lugar de "destino" (mismo bloque) ──
+function mover(id,destino){
+  const a = juegos.find(g=>g.id===id), b = juegos.find(g=>g.id===destino);
+  if(!a || !b || a===b || bloqueDe(a)!==bloqueDe(b) || !exigeEscritura()) return;
+  const bloque = bloqueDe(a), grupo = delBloque(bloque);
+  const haciaAtras = grupo.indexOf(a) > grupo.indexOf(b);
+  grupo.splice(grupo.indexOf(a),1);
+  grupo.splice(grupo.indexOf(b)+(haciaAtras?0:1),0,a);   // hacia atrás queda antes de b; hacia adelante, después
+  // se renumera la sección completa (1..N): los del bloque ocupan, en su nuevo orden, los mismos huecos
+  let k = 0;
+  const nueva = ordenados(a.seccion).map(g=>bloqueDe(g)===bloque ? grupo[k++] : g);
+  const cambios = nueva.map((g,i)=>[g.id,i+1]).filter(([gid,o])=>juegos.find(x=>x.id===gid).orden!==o);
+  if(cambios.length) store.ordenar(cambios).then(()=>sonido.play("clic")).catch(fallo);
+}
+// Arrastrar y soltar (PC); en celular están las flechas
+let arrastra = null;
+const tarjetaDe = e => e.target.closest?.(".card[id^='j-']");
+const limpiarArrastre = () => document.querySelectorAll(".card.arrastrando,.card.sobre").forEach(c=>c.classList.remove("arrastrando","sobre"));
+document.addEventListener("dragstart", e=>{
+  const c = tarjetaDe(e); if(!c) return;
+  if(!store?.puedeEscribir()){ e.preventDefault(); exigeEscritura(); return; }
+  arrastra = c.id.slice(2); c.classList.add("arrastrando");
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain",arrastra);
+});
+document.addEventListener("dragover", e=>{
+  const c = tarjetaDe(e); if(!arrastra || !c) return;
+  const a = juegos.find(g=>g.id===arrastra), b = juegos.find(g=>g.id===c.id.slice(2));
+  if(!a || !b || bloqueDe(a)!==bloqueDe(b)) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "move";
+  if(!c.classList.contains("sobre")){ document.querySelectorAll(".card.sobre").forEach(x=>x.classList.remove("sobre")); if(b!==a) c.classList.add("sobre"); }
+});
+document.addEventListener("drop", e=>{
+  const c = tarjetaDe(e); if(!arrastra || !c) return;
+  e.preventDefault();
+  const id = arrastra; arrastra = null; limpiarArrastre();
+  mover(id,c.id.slice(2));
+});
+document.addEventListener("dragend", ()=>{ arrastra = null; limpiarArrastre(); });
+
 function irA(id){
   if(filtroSec!=="todos"||filtroEstado!=="todos"||texto){ filtroSec="todos"; filtroEstado="todos"; texto=""; $("#q").value=""; $("#estado").value="todos"; render(); }
   const el = document.getElementById("j-"+id);
@@ -851,7 +921,14 @@ document.addEventListener("click", e=>{
     const nuevo = g.estado==="completado" ? "pendiente" : "completado";
     if(nuevo==="completado"){ sonido.play("pasado"); const r = t.getBoundingClientRect(); confeti(r.left+r.width/2, r.top+r.height/2); }
     else sonido.play("desmarcar");
-    store.marcar(g.id,nuevo==="completado").then(()=>{ if(nuevo==="completado") toast(`¡“${g.titulo}” pasado!`,"Deshacer",()=>store.marcar(g.id,false).catch(fallo)); }).catch(fallo);
+    store.marcar(g.id,nuevo==="completado").then(()=>{ if(nuevo==="completado") toast(`¡“${g.titulo}” ${palabra(g)}!`,"Deshacer",()=>store.marcar(g.id,false).catch(fallo)); }).catch(fallo);
+    return;
+  }
+  if(d.mov){
+    const k = d.mov.indexOf(":"), dir = +d.mov.slice(0,k), g = juegos.find(x=>x.id===d.mov.slice(k+1)); if(!g) return;
+    const vis = visibles().filter(x=>bloqueDe(x)===bloqueDe(g)).sort(porOrden);
+    const otro = vis[vis.indexOf(g)+dir];
+    if(otro) mover(g.id,otro.id);
     return;
   }
   if(d.edit){ abrir(juegos.find(x=>x.id===d.edit)); return; }
