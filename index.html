@@ -224,6 +224,16 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
 @media(max-width:520px){
   .wrap{padding:0 16px}
   .mode{display:none}
+  /* cabecera en dos renglones: marca, sonido y agregar; perfiles y sesión */
+  header .wrap{gap:4px 6px;padding-top:8px;padding-bottom:8px}
+  header .wrap::after{content:"";order:2;flex-basis:100%}
+  .brand{font-size:17px}
+  .sound{order:1}
+  #addBtn{order:2;padding:0 10px;font-size:14px}
+  #addBtn .largo{display:none}
+  .perfiles{order:3;margin-right:auto}
+  .perfiles button{padding:0 8px;font-size:13px}
+  #auth{order:4;padding:0 8px;font-size:13px}
   .slot{width:132px}
   .reel{height:280px}
 }
@@ -245,7 +255,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
     <span class="mode" id="mode">Cargando…</span>
     <button class="sound" id="sonido" aria-pressed="true" aria-label="Silenciar sonidos" title="Sonidos"></button>
     <button class="btn" id="auth" hidden>Entrar con Google</button>
-    <button class="btn hot" id="addBtn"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Agregar juego</button>
+    <button class="btn hot" id="addBtn"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Agregar<span class="largo"> juego</span></span></button>
   </div>
 </header>
 
